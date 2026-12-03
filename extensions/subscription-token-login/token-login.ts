@@ -1,18 +1,45 @@
-import type { OAuthAuth, OAuthCredential, ProviderAuthInteraction } from "@earendil-works/pi-ai";
+import type { OAuthAuth, ProviderAuthInteraction } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-const PROVIDER = "anthropic";
+import { addAccount, type Paths, PROVIDER, tokenCredential } from "./pool.ts";
+
 const TOKEN_PREFIX = "sk-ant-oat01-";
 const MIN_TOKEN_LENGTH = 80;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOKEN_LIFETIME_DAYS = 365;
 const ROTATION_MARGIN_DAYS = 7;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const BROWSER_METHOD = "browser";
 const TOKEN_METHOD = "long-lived-token";
 const MINT_COMMAND = "npx -y @anthropic-ai/claude-code@latest setup-token";
+const TOKEN_OPTION = { id: TOKEN_METHOD, label: "Long-lived token (1 year, headless)", description: MINT_COMMAND };
 const NO_REFRESH_MESSAGE = `a long-lived token carries no refresh token: mint another with \`${MINT_COMMAND}\` and run /login again`;
 const WRAPPED = Symbol.for("pi-wares.subscription-token-login");
+
+class TokenChosen extends Error {}
+
+export function installTokenLogin(pi: ExtensionAPI, ctx: ExtensionContext, paths: () => Paths): void {
+  const provider = ctx.modelRegistry.getProvider(PROVIDER);
+  const oauth = provider?.auth.oauth;
+  if (!provider || !oauth || isWrapped(oauth)) return;
+  pi.registerProvider({ ...provider, auth: { ...provider.auth, oauth: withTokenLogin(oauth, paths) } });
+}
+
+export function withTokenLogin(base: OAuthAuth, paths: () => Paths): OAuthAuth {
+  if (isWrapped(base)) return base;
+  const wrapped: OAuthAuth = {
+    ...base,
+    async login(interaction) {
+      try {
+        return await base.login(offeringToken(interaction));
+      } catch (error) {
+        if (!(error instanceof TokenChosen)) throw error;
+      }
+      return loginWithToken(interaction, paths(), Date.now());
+    },
+    refresh: (credential, signal) =>
+      credential.refresh ? base.refresh(credential, signal) : Promise.reject(new Error(NO_REFRESH_MESSAGE)),
+  };
+  return Object.defineProperty(wrapped, WRAPPED, { value: true });
+}
 
 export function normalizeToken(pasted: string): string {
   return pasted.replaceAll(/\s+/g, "");
@@ -25,85 +52,37 @@ export function tokenRejection(token: string): string | undefined {
   return undefined;
 }
 
-export function tokenCredential(token: string, expires: number): OAuthCredential {
-  return { type: "oauth", access: token, refresh: "", expires };
+export function rotationMs(now: number): number {
+  return now + (TOKEN_LIFETIME_DAYS - ROTATION_MARGIN_DAYS) * DAY_MS;
 }
 
-function dateOf(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
+function offeringToken(interaction: ProviderAuthInteraction): ProviderAuthInteraction {
+  let offered = false;
+  return {
+    ...interaction,
+    async prompt(prompt) {
+      if (offered || prompt.type !== "select") return interaction.prompt(prompt);
+      offered = true;
+      const choice = await interaction.prompt({ ...prompt, options: [...prompt.options, TOKEN_OPTION] });
+      if (choice === TOKEN_METHOD) throw new TokenChosen();
+      return choice;
+    },
+  } as ProviderAuthInteraction;
 }
 
-export function rotationDate(now: number = Date.now()): string {
-  return dateOf(now + (TOKEN_LIFETIME_DAYS - ROTATION_MARGIN_DAYS) * DAY_MS);
-}
-
-function rotationMs(date: string): number {
-  return Date.parse(`${date}T00:00:00Z`);
-}
-
-export function rotationRejection(date: string, now: number = Date.now()): string | undefined {
-  if (!DATE_PATTERN.test(date)) return `Expected YYYY-MM-DD, got ${date}`;
-  const ms = rotationMs(date);
-  if (Number.isNaN(ms)) return `No such date: ${date}`;
-  if (dateOf(ms) !== date) return `No such date: ${date}, that is ${dateOf(ms)}`;
-  if (ms <= now) return `${date} has passed, pi would retry a refresh it cannot make on every request`;
-  return undefined;
-}
-
-async function readToken(interaction: ProviderAuthInteraction): Promise<string> {
-  const pasted = await interaction.prompt({
-    type: "secret",
-    message: `Paste the token from ${MINT_COMMAND}`,
-  });
-  const token = normalizeToken(pasted);
+async function loginWithToken(interaction: ProviderAuthInteraction, paths: Paths, now: number) {
+  const token = normalizeToken(await interaction.prompt({ type: "secret", message: `Paste the token from ${MINT_COMMAND}` }));
   const rejection = tokenRejection(token);
   if (rejection) throw new Error(rejection);
-  return token;
-}
 
-async function readRotationMs(interaction: ProviderAuthInteraction, now: number): Promise<number> {
-  const fallback = rotationDate(now);
-  const answer = await interaction.prompt({
-    type: "text",
-    message: `Rotate by (Enter for a year less ${ROTATION_MARGIN_DAYS} days)`,
-    placeholder: fallback,
-  });
-  const date = answer.trim() || fallback;
-  const rejection = rotationRejection(date, now);
-  if (rejection) throw new Error(rejection);
-  return rotationMs(date);
-}
+  const name = (await interaction.prompt({ type: "text", message: "Name this account", placeholder: "work" })).trim();
+  if (!name) throw new Error("The account needs a name, for failover to say which one ran out");
 
-export function withTokenLogin(base: OAuthAuth): OAuthAuth {
-  if (isWrapped(base)) return base;
-  const wrapped: OAuthAuth = {
-    ...base,
-    async login(interaction) {
-      const method = await interaction.prompt({
-        type: "select",
-        message: "Select Anthropic login method:",
-        options: [
-          { id: BROWSER_METHOD, label: "Browser login (default)" },
-          { id: TOKEN_METHOD, label: "Long-lived token (1 year, headless)", description: MINT_COMMAND },
-        ],
-      });
-      if (method === BROWSER_METHOD) return base.login(interaction);
-      const token = await readToken(interaction);
-      return tokenCredential(token, await readRotationMs(interaction, Date.now()));
-    },
-    refresh: (credential, signal) =>
-      credential.refresh ? base.refresh(credential, signal) : Promise.reject(new Error(NO_REFRESH_MESSAGE)),
-  };
-  return Object.defineProperty(wrapped, WRAPPED, { value: true });
+  const credential = tokenCredential(token, rotationMs(now));
+  await addAccount(paths, name, { access: credential.access, expires: credential.expires });
+  return credential;
 }
 
 function isWrapped(oauth: OAuthAuth): boolean {
   return Reflect.get(oauth, WRAPPED) === true;
-}
-
-export function installTokenLogin(pi: ExtensionAPI, ctx: ExtensionContext): void {
-  const provider = ctx.modelRegistry.getProvider(PROVIDER);
-  const oauth = provider?.auth.oauth;
-  if (!provider || !oauth || isWrapped(oauth)) return;
-  pi.registerProvider({ ...provider, auth: { ...provider.auth, oauth: withTokenLogin(oauth) } });
 }
