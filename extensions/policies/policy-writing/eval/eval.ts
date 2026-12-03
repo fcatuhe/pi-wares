@@ -6,7 +6,6 @@ import { parseArgs } from "node:util";
 
 const HERE = import.meta.dirname;
 const POLICIES = join(HERE, "..", "..");
-const TOOL_ALIAS = join(POLICIES, "..", "subscription-tool-alias");
 const CONDITIONS = ["none", "policy"] as const;
 const CHAT_TASKS = ["explain", "tradeoff", "debug", "code", "review"];
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
@@ -125,7 +124,7 @@ async function runOne(task: string, condition: Condition, model: string, thinkin
     "--no-skills",
     "--no-context-files",
     ...["--model", model, "--thinking", thinking],
-    ...[TOOL_ALIAS, ...policies.map((entry) => join(POLICIES, entry))].flatMap((path) => ["-e", path]),
+    ...policies.map((entry) => join(POLICIES, entry)).flatMap((path) => ["-e", path]),
     readFileSync(join(HERE, "tasks", `${task}.md`), "utf8"),
   ];
   return pi(args, cwd);

@@ -11,7 +11,7 @@ node extensions/policies/policy-writing/eval/eval.ts run --model anthropic/claud
 node extensions/policies/policy-writing/eval/eval.ts score /tmp/policy-writing-eval-XXXXXX
 ```
 
-`run` prints the tables below and the directory that holds every reply. `score` recounts a directory, for a tell added after the run. The defaults make 90 pi calls, about 10 minutes. Each call runs in a fresh copy of [`eval/fixture/`](./eval/fixture/) with `git init`, so `policy-git` loads and the code task has a file to edit. `subscription-tool-alias` is loaded too, so an Anthropic subscription accepts the call.
+`run` prints the tables below and the directory that holds every reply. `score` recounts a directory, for a tell added after the run. The defaults make 90 pi calls, about 10 minutes. Each call runs in a fresh copy of [`eval/fixture/`](./eval/fixture/) with `git init`, so `policy-git` loads and the code task has a file to edit.
 
 The tasks cover a concept question, a trade-off, a stack trace, a code change with tools, a commit message, a README, a code review, a PR body, landing page copy and an outbound email. Five B2B tasks, where slogans and ownership framings show up most, cover a pitch deck, a product sheet, an internal announcement, a LinkedIn post and a proposal summary.
 

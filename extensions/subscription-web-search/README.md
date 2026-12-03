@@ -23,4 +23,4 @@ A transport failure names its cause (`ENOTFOUND`, a refused connection, an expir
 
 Only the model reads a result, so it carries what the model acts on and nothing else: no timing, no status, no counts. Claude Code's summary of the search results, its cite-your-sources reminder and its eight searches per call are left out for the same reason, since the model fetches what it needs and can search again. A page cut before reading opens with `[Page truncated before reading]`, and an answer that hits the 8192-token cap ends with a line saying so.
 
-Neither name has an underscore: pi-ai canonicalizes `websearch` to the first-party `WebSearch`, which the subscription transport accepts as is, where `web_search` would go out aliased by [`subscription-tool-alias`](../subscription-tool-alias/).
+Neither name has an underscore: pi-ai canonicalizes `websearch` to the first-party `WebSearch`, which the subscription transport accepts as is.
