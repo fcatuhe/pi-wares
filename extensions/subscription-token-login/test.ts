@@ -144,7 +144,11 @@ test("only a 429 that says the subscription is spent counts, and it lasts until 
   assert.equal(spentUntil(429, rejected(NOW + 2 * HOUR), NOW), NOW + 2 * HOUR);
   assert.equal(spentUntil(429, { "retry-after": "1" }, NOW), undefined, "a burst rate limit is pi's retry to wait out");
   assert.equal(spentUntil(200, rejected(NOW + HOUR), NOW), undefined);
-  assert.equal(spentUntil(429, { "anthropic-ratelimit-unified-status": "rejected" }, NOW), NOW + HOUR, "a rejection without a reset is held an hour");
+  assert.equal(
+    spentUntil(429, { "anthropic-ratelimit-unified-status": "rejected" }, NOW),
+    NOW + HOUR,
+    "a rejection without a reset is held an hour",
+  );
 });
 
 test("failover marks the spent account and moves to the next one that is neither spent nor expired", () => {
@@ -163,7 +167,10 @@ test("failover marks the spent account and moves to the next one that is neither
 test("a spent subscription switches pi to the other account before pi retries, and never back to a spent one", async () => {
   const expires = Date.now() + 24 * HOUR;
   writeFileSync(paths.auth, JSON.stringify({ openai: { type: "oauth" }, anthropic: tokenCredential(RIDECELL_TOKEN, expires) }));
-  writeFileSync(paths.pool, JSON.stringify({ ridecell: { access: RIDECELL_TOKEN, expires }, instacab: { access: INSTACAB_TOKEN, expires } }));
+  writeFileSync(
+    paths.pool,
+    JSON.stringify({ ridecell: { access: RIDECELL_TOKEN, expires }, instacab: { access: INSTACAB_TOKEN, expires } }),
+  );
   const handlers: Record<string, (event: any, ctx: any) => unknown> = {};
   const notices: string[] = [];
   const switched: string[] = [];
