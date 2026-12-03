@@ -3,19 +3,9 @@ import { test } from "node:test";
 
 import { PASEO_TOOLS, paseoLoadout, paseoSkills } from "./loadout.ts";
 
-const active = [
-  "read",
-  "bash",
-  "spawn_agent",
-  "wait_agent",
-  "list_agents",
-  "herdr_worktree_jump",
-  "radio_agents",
-  "radio_call",
-  "websearch",
-];
+const active = ["read", "bash", "spawn_agent", "wait_agent", "list_agents", "herdr_worktree_jump", "websearch"];
 
-test("once Paseo's tools are registered, its core tools replace the subagents, the worktree jump and the radio", () => {
+test("once Paseo's tools are registered, its core tools replace the subagents and the worktree jump", () => {
   const next = paseoLoadout(active, ["read", "bash", ...PASEO_TOOLS]);
 
   assert.deepEqual(next, ["read", "bash", "websearch", ...PASEO_TOOLS]);

@@ -17,7 +17,7 @@ test("agentDir follows PI_CODING_AGENT_DIR and expands a leading tilde, as pi do
     process.env.PI_CODING_AGENT_DIR = "~/elsewhere";
     assert.equal(agentDir(), join(homedir(), "elsewhere"));
     process.env.PI_CODING_AGENT_DIR = "/tmp/agent";
-    assert.equal(wareDir("radio"), "/tmp/agent/radio");
+    assert.equal(wareDir("loadout"), "/tmp/agent/loadout");
     delete process.env.PI_CODING_AGENT_DIR;
     assert.equal(agentDir(), join(homedir(), ".pi", "agent"));
   } finally {
