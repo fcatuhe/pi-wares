@@ -76,7 +76,6 @@ Each ware has a README beside its code.
 | [`subscription-tool-alias/`](./extensions/subscription-tool-alias/) | Renames extension tools to `mcp__*` on the wire for OAuth subscription transports, and back before they execute. |
 | [`subscription-web-search/`](./extensions/subscription-web-search/) | `websearch` and `webfetch` on the subscription token: search returns links, fetch reads one page and answers about it. |
 | [`subscription-token-login/`](./extensions/subscription-token-login/) | Adds a `sk-ant-oat01` token method to Anthropic's `/login`: one paste and a name, good for a year. Moves pi to the next token when one runs out of quota. |
-| [`subscription-switch/`](./extensions/subscription-switch/) | `/subscription-switch` moves pi between Anthropic subscriptions, picked by email. |
 
 ### Herdr and sessions
 
