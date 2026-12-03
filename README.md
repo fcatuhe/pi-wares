@@ -43,7 +43,7 @@ A ware keeps its own config and state under `~/.pi/agent/<ware>/`.
 
 ## Login on a VPS
 
-On a machine with no browser, [`subscription-token-login/`](./extensions/subscription-token-login/) adds a `Long-lived token (1 year, headless)` method to Anthropic's `/login`. Mint the token with `npx -y @anthropic-ai/claude-code@latest setup-token` on any machine that has Claude Code, then paste it.
+On a machine with no browser, [`subscription-token-login/`](./extensions/subscription-token-login/) adds a `Long-lived token (1 year, headless)` method to Anthropic's `/login`, and moves pi to another named token when one runs out of quota. Mint the token with `npx -y @anthropic-ai/claude-code@latest setup-token` on any machine that has Claude Code, then paste it.
 
 ## macOS app
 
@@ -75,7 +75,7 @@ Each ware has a README beside its code.
 |---|---|
 | [`subscription-tool-alias/`](./extensions/subscription-tool-alias/) | Renames extension tools to `mcp__*` on the wire for OAuth subscription transports, and back before they execute. |
 | [`subscription-web-search/`](./extensions/subscription-web-search/) | `websearch` and `webfetch` on the subscription token: search returns links, fetch reads one page and answers about it. |
-| [`subscription-token-login/`](./extensions/subscription-token-login/) | Adds a `sk-ant-oat01` token method to Anthropic's `/login`: one paste, good for a year. |
+| [`subscription-token-login/`](./extensions/subscription-token-login/) | Adds a `sk-ant-oat01` token method to Anthropic's `/login`: one paste and a name, good for a year. Moves pi to the next token when one runs out of quota. |
 | [`subscription-switch/`](./extensions/subscription-switch/) | `/subscription-switch` moves pi between Anthropic subscriptions, picked by email. |
 
 ### Herdr and sessions

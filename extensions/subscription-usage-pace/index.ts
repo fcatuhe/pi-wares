@@ -29,7 +29,7 @@ const REFRESH_MS = 5 * 60_000;
 const STALE_MS = 2 * REFRESH_MS;
 const REQUEST_TIMEOUT_MS = 5000;
 const GLYPH: Record<Cell, string> = { full: "━", empty: "─", mark: "╵" };
-const ACCOUNT_SWITCHED = "subscription-switch:switched";
+const ACCOUNT_SWITCHED = "subscription-token-login:switched";
 
 function authJson(): Record<string, any> {
   return readJson<Record<string, any>>(join(agentDir(), "auth.json")) ?? {};

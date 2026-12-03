@@ -33,4 +33,4 @@ no usage data until 00:17
 no update until 00:17  ~5h ━━━━╵───── 42% 3h  ~7d ...
 ```
 
-A [`subscription-switch`](../subscription-switch/) drops the bars, the snapshot and any hold, then polls the new account at once. The status key is `subscription-usage-pace`, which [`compact-footer`](../compact-footer/) pins rightmost with `token-rate`.
+A failover by [`subscription-token-login`](../subscription-token-login/) drops the bars, the snapshot and any hold, then polls the new account at once. The status key is `subscription-usage-pace`, which [`compact-footer`](../compact-footer/) pins rightmost with `token-rate`.

@@ -3,8 +3,8 @@
 `/subscription-switch` moves pi from one Anthropic subscription to another, picked by email.
 
 ```text
-Anthropic account: francois@ridecell.com
-  francois@instacab.com
+Anthropic account: you@work.example
+  you@personal.example
   Log in to another account
 ```
 
@@ -14,7 +14,7 @@ pi's `anthropic` credential in `~/.pi/agent/auth.json` is the account in use. Th
 
 ```json
 {
-  "francois@instacab.com": { "type": "oauth", "access": "...", "refresh": "...", "email": "francois@instacab.com" }
+  "you@personal.example": { "type": "oauth", "access": "...", "refresh": "...", "email": "you@personal.example" }
 }
 ```
 
