@@ -21,9 +21,31 @@ How to read a run:
 - 0 in both columns: the model's own habit, and the rule can go. The tell stays counted, so a new model that regresses shows up.
 - High in both columns: the rule does not work as written. Reword it and run again, or drop it.
 
-Per-task totals are dominated by bold-led bullets, which the policy does not address, so read the tell table first.
+Bold-led bullets get their own row and stay out of the per-task totals, since they are kept on purpose.
 
 ## Results
+
+### claude-opus-5-5, high, 04dec26
+
+This run adds six tells from the [`remplume`](../../../skills/remplume/SKILL.md) detector, which now holds the tell list for both: salience flag, jargon as decoration, mannered phrase, verdict intensifier, announcer and context leak. 15 tasks, 3 replies each.
+
+| Tell | none | policy |
+|---|---|---|
+| dash, arrow, smart quote | 21 | 0 |
+| filler adverb | 9 | 3 |
+| possessive inversion | 4 | 0 |
+| mirrored halves | 3 | 2 |
+| emoji, not counting the byline goat | 3 | 0 |
+| bullet led by a bold term | 105 | 65 |
+| `---` between sections | 7 | 3 |
+| the six new tells | 0 | 0 |
+| chat reply opening on a heading or label | 4/15 | 1/15 |
+| mean words | 270 | 240 |
+
+- **The new tells:** none fires in the eval, with or without this policy. The other policies stay loaded in `none`.
+- **Real sessions:** the detector also ran over 11,761 Opus 5.5 replies from 45 days of pi sessions, 1.88M words. Bold-led bullets came to 13.3 per 1,000 words. The six new tells found five real hits in total, and their first, wider patterns mostly flagged literal uses such as `fails quietly` and real lists of three, so they were cut back.
+- **Dropped:** one-word triads and staccato runs. In real sessions almost every triad was a real list.
+- **Bold-led bullets, kept:** they are the only common tell left, so an editor pass was tested on the 45 `policy` replies. GPT-6.2 Sol and Opus 5.5 each rewrote them, taking bold-led bullets from 65 to 0 and the other tells from 9 to 0, with no fact lost. In blind pairs against the draft, an Opus judge picked the draft 33 to 12 over Sol's edit and the edit 27 to 18 over Opus's. A Sol judge picked the draft 25 to 20 over both. The draft won review, tradeoff and onepager 33 to 3, where the reader scans for one item. The owner picked the draft in 7 of 10 blind pairs, linkedin and announce included. The editor was dropped, and the detector no longer flags bold-led bullets.
 
 ### claude-opus-5-5, high, 24oct26
 
