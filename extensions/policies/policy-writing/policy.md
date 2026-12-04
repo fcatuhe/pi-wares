@@ -2,6 +2,7 @@
 
 This policy covers everything you write: replies, commits, PR bodies, docs, code comments, emails and copy. Never rewrite a user's words, a file's existing text or test data to satisfy it.
 
+- Before you write a doc, a PR or issue body, a message, a draft or a page that someone reads outside this chat, read the `remplume` skill.
 - Open every reply and every section with its main point, not with a heading or an announcement of what follows.
 - Use ASCII punctuation: no em or en dashes, arrows, smart quotes or `…`, unless the file already uses them. Keep the native punctuation of non-English prose.
 - Join two clauses with a period, not `;`.

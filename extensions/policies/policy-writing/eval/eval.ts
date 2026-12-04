@@ -7,6 +7,7 @@ import { maskCode, TELLS } from "../../../../skills/remplume/tells.ts";
 
 const HERE = import.meta.dirname;
 const POLICIES = join(HERE, "..", "..");
+const REMPLUME = join(POLICIES, "..", "..", "skills", "remplume");
 const CONDITIONS = ["none", "policy"] as const;
 const CHAT_TASKS = ["explain", "tradeoff", "debug", "code", "review"];
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
@@ -74,6 +75,7 @@ async function runOne(task: string, condition: Condition, model: string, thinkin
     "--no-context-files",
     ...["--model", model, "--thinking", thinking],
     ...policies.map((entry) => join(POLICIES, entry)).flatMap((path) => ["-e", path]),
+    ...(condition === "policy" ? ["--skill", REMPLUME] : []),
     readFileSync(join(HERE, "tasks", `${task}.md`), "utf8"),
   ];
   return pi(args, cwd);
