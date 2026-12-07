@@ -1,8 +1,11 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { readUsage } from "./server/usage";
-import { listUsage } from "./shared/usage";
+import { listReports, refreshReport } from "./server/usage.ts";
+import { usagePreferences } from "./shared/preferences.ts";
+import { listUsage, readReport } from "./shared/usage.ts";
 
 export default function contribute(server: PluginServerContext) {
-  server.handle(listUsage, readUsage);
+  server.registerSettings(usagePreferences);
+  server.handle(listUsage, listReports);
+  server.handle(readReport, refreshReport);
   return () => {};
 }
