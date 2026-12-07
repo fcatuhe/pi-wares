@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatDuration, outlookLabel, paceLabel, paceTone, windowDurationMs, windowPace } from "../client/pace.ts";
-import { resolveReport, summaryWindows } from "../client/report.ts";
-import type { UsageEntry } from "../shared/usage.ts";
+import { formatResetLabel, formatRunsOutIn } from "../client/format.ts";
+import { outlookLabel, paceLabel, paceLine, paceTone, windowDurationMs, windowPace } from "../client/pace.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -16,8 +15,7 @@ test("under the elapsed share is in reserve and lasts until reset", () => {
   const pace = windowPace(weekly(40, 3.5 * DAY), now);
   assert.ok(pace);
   assert.equal(pace.stage, "reserve");
-  assert.equal(paceLabel(pace), "10% in reserve");
-  assert.equal(outlookLabel(pace), "Lasts until reset");
+  assert.equal(paceLine(pace), "Pace: 10% in reserve · Lasts until reset");
 });
 
 test("over the elapsed share is in deficit and runs out before reset", () => {
@@ -61,36 +59,13 @@ test("reads the window length from its id", () => {
   assert.equal(windowDurationMs("monthly", reset), 31 * DAY);
 });
 
-test("formats durations in two units at most", () => {
-  assert.equal(formatDuration(30_000), null);
-  assert.equal(formatDuration(43 * 60_000), "43m");
-  assert.equal(formatDuration(2 * HOUR), "2h");
-  assert.equal(formatDuration(HOUR + 12 * 60_000), "1h 12m");
-  assert.equal(formatDuration(4 * DAY + 23 * HOUR + 59 * 60_000), "4d 23h");
-});
-
-test("a failed report keeps its last successful windows and names each login's problem", () => {
-  const entry: UsageEntry = {
-    id: "codex:acct",
-    sourceId: "codex",
-    sourceLabel: "Codex",
-    account: {},
-    fetchedAt: "2026-10-30T11:59:00Z",
-    report: { status: "error", error: "timeout" },
-    lastSuccessful: {
-      fetchedAt: "2026-10-30T11:00:00Z",
-      report: { status: "available", windows: [{ ...weekly(20, DAY), summary: true }, weekly(5, DAY, "other")] },
-    },
-    loginErrors: [
-      { harness: "Codex", report: { status: "unavailable", problem: { kind: "rejected", status: 401, refreshedBy: "codex" } } },
-    ],
-  };
-  const report = resolveReport(entry);
-  assert.equal(report.retained, true);
-  assert.equal(report.successfulAt, "2026-10-30T11:00:00Z");
-  assert.deepEqual(report.messages, ["Codex: Login rejected (HTTP 401). Run codex to refresh it."]);
-  assert.deepEqual(
-    summaryWindows(entry).map((rateWindow) => rateWindow.id),
-    ["weekly"],
-  );
+test("counts down in two units at most, dropping a unit that is zero, like Paseo", () => {
+  const at = (ms: number) => new Date(now + ms).toISOString();
+  assert.equal(formatResetLabel(at(43 * 60_000), false, now), "resets in 43m");
+  assert.equal(formatResetLabel(at(2 * HOUR), false, now), "resets in 2h");
+  assert.equal(formatResetLabel(at(HOUR + 12 * 60_000), false, now), "resets in 1h 12m");
+  assert.equal(formatResetLabel(at(4 * DAY + 23 * HOUR + 59 * 60_000), false, now), "resets in 4d 23h");
+  assert.equal(formatResetLabel(at(-1), true, now), "Reset time passed");
+  assert.equal(formatRunsOutIn(30_000), "runs out in 0m");
+  assert.equal(formatRunsOutIn(0), "runs out now");
 });

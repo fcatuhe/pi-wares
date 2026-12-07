@@ -11,6 +11,8 @@ const usageWindow = z.object({
   usedPct: z.number().nullable().optional(),
   remainingPct: z.number().nullable().optional(),
   resetsAt: z.string().nullable().optional(),
+  runsOutAt: z.string().nullable().optional(),
+  shortfallPct: z.number().nullable().optional(),
   tone: tone.optional(),
 });
 
@@ -21,10 +23,11 @@ const balance = z.object({
   remaining: z.number().nullable().optional(),
   limit: z.number().nullable().optional(),
   unit: z.enum(["usd", "credits", "requests", "tokens"]),
+  resetsAt: z.string().nullable().optional(),
   tone: tone.optional(),
 });
 
-const detail = z.object({ id: z.string(), label: z.string(), value: z.string() });
+const detail = z.object({ id: z.string(), label: z.string(), value: z.string(), tone: tone.optional() });
 
 const availableReport = z.object({
   status: z.literal("available"),
@@ -45,7 +48,7 @@ const failedReport = z.discriminatedUnion("status", [
   z.object({ status: z.literal("error"), error: z.string() }),
 ]);
 
-const usageEntry = z.object({
+export const usageEntry = z.object({
   id: z.string(),
   sourceId: z.string(),
   sourceLabel: z.string(),
@@ -61,13 +64,21 @@ const usageEntry = z.object({
 export const usageEntries = z.array(usageEntry);
 
 export type UsageEntry = z.infer<typeof usageEntry>;
+export type UsageReport = UsageEntry["report"];
 export type UsageWindow = z.infer<typeof usageWindow>;
 export type UsageBalance = z.infer<typeof balance>;
+export type UsageBalanceUnit = UsageBalance["unit"];
+export type UsageTone = z.infer<typeof tone>;
 export type UsageProblem = z.infer<typeof problem>;
-export type FailedReport = z.infer<typeof failedReport>;
 
 export const listUsage = defineRpc({
   name: "usage.list",
   input: z.object({ refresh: z.boolean() }),
   output: z.object({ entries: usageEntries }),
+});
+
+export const readReport = defineRpc({
+  name: "usage.report",
+  input: z.object({ id: z.string() }),
+  output: z.object({ entry: usageEntry.nullable() }),
 });
