@@ -22,7 +22,7 @@ Some skills drive CLIs this package does not install:
 
 | CLI | Install | Then |
 |---|---|---|
-| [`agent-browser`](https://agent-browser.dev) | `mise use -g npm:agent-browser` | `~/.pi/agent/git/github.com/fcatuhe/pi-wares/skills/agent-browser/setup.sh`, which points it at the first of Brave Origin, Brave, Chromium and Chrome installed. The skill runs it on first use. |
+| [`agent-browser`](https://agent-browser.dev) | `mise use -g npm:agent-browser` | `~/.pi/agent/git/github.com/fcatuhe/pi-wares/skills/agent-browser/setup.sh`, which picks the first of Brave Origin, Brave, Chromium and Chrome installed for `start.sh` to launch on port 9333, and points every command at that port. The skill runs it on first use. |
 | [`gog`](https://github.com/openclaw/gogcli) | `mise use -g github:openclaw/gogcli` | Create a Google Cloud OAuth "Desktop app" client, download its `credentials.json`, then `gog auth credentials set credentials.json` and `gog auth add you@example.com`. |
 
 ## Keys
@@ -110,7 +110,7 @@ Loaded on demand rather than injected, so they can be as long as they need. The 
 | Skill | What it does |
 |---|---|
 | [`pull-request/`](./skills/pull-request/SKILL.md) | Branch name, title convention and body structure for a pull request. |
-| [`agent-browser/`](./skills/agent-browser/SKILL.md) | Headed Chrome on a shared logged-in profile, one tab per agent, for the `agent-browser` CLI. |
+| [`agent-browser/`](./skills/agent-browser/SKILL.md) | Headed Chrome on a shared logged-in profile, launched once on a fixed port, one tab per agent, for the `agent-browser` CLI. |
 | [`azade/`](./skills/azade/SKILL.md) | Azade's voice, loaded from the private `azade-c/azade` repo, for every text written for someone other than you, with published text, such as website pages, guides and manuals, handed to a GPT writer. Hidden from the model: [`policy-byline`](./extensions/policies/policy-byline/)'s `skill` field loads it. |
 | [`rails-review/`](./skills/rails-review/SKILL.md) | Rails review that cites the repo's own patterns, the gem source for the version in `Gemfile.lock`, and Fizzy, Campfire and Writebook. |
 | [`land/`](./skills/land/SKILL.md) | Lands a PR the owner merged: watches the runs on its merge commit, checks the deployed app, removes the worktree and the branch, then archives the Paseo session when all is green. |

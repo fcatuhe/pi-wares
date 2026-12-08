@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-home_dir=$HOME/.agent-browser
-profile=$home_dir/profiles/agent-browser
+source "$(dirname "$0")/env.sh"
 config=$home_dir/config.json
-keeper=$home_dir/keeper.html
 
 command -v agent-browser >/dev/null || {
   echo "agent-browser is not on PATH: mise use -g npm:agent-browser" >&2
@@ -21,14 +19,12 @@ case "$(uname -s)" in
       executable="$bundle/MacOS/$(defaults read "$bundle/Info" CFBundleExecutable)"
       break
     done
-    platform_args=""
     ;;
   Linux)
     candidates=(brave-origin brave brave-browser chromium google-chrome-stable google-chrome)
     for name in "${candidates[@]}"; do
       executable=$(command -v "$name") && break
     done
-    platform_args="--class=agent-browser\n"
     ;;
   *)
     echo "unsupported platform: $(uname -s)" >&2
@@ -42,35 +38,20 @@ esac
   exit 1
 }
 
-launcher=$home_dir/brave-launcher
 case "$executable" in
-  *[Bb]rave*) brave=1 launch=$launcher ;;
-  *) brave=0 launch=$executable ;;
+  *[Bb]rave*) brave=1 ;;
+  *) brave=0 ;;
 esac
 
 if pgrep -f "user-data-dir=$profile" >/dev/null; then
-  echo "the browser is running on $profile, close it first:" >&2
-  echo "  agent-browser --session agent-browser close" >&2
+  echo "the browser is running on $profile, quit it first" >&2
   exit 1
 fi
 
 mkdir -p "$profile/Default"
+rm -f "$home_dir/brave-launcher"
+echo "$executable" > "$home_dir/browser"
 
-# INFO: fc 14oct26 agent-browser always passes these flags, and without component updates Brave loads no Shields filter list
-if [ "$brave" = 1 ]; then
-  cat > "$launcher" <<EOF
-#!/usr/bin/env bash
-args=()
-for arg in "\$@"; do
-  case "\$arg" in
-    --disable-component-update | --disable-background-networking) ;;
-    *) args+=("\$arg") ;;
-  esac
-done
-exec $(printf %q "$executable") "\${args[@]}"
-EOF
-  chmod +x "$launcher"
-fi
 cat > "$keeper" <<'HTML'
 <!doctype html>
 <html lang="en">
@@ -212,17 +193,14 @@ JS
 
 cat > "$config" <<EOF
 {
-  "headed": true,
-  "pinTab": true,
-  "profile": "$profile",
-  "executablePath": "$launch",
-  "args": "--disable-blink-features=AutomationControlled\n--test-type\n--hide-crash-restore-bubble\n--deny-permission-prompts\n--disable-search-engine-choice-screen\n--propagate-iph-for-testing\n${platform_args}file://$keeper"
+  "cdp": "$port",
+  "pinTab": true
 }
 EOF
 
 echo "wrote $config"
-echo "  executable  $launch"
+echo "  browser     $executable"
 echo "  profile     $profile"
-echo "  keeper      $keeper"
+echo "  port        $port"
 echo
-echo 'start the browser: CDP=$(agent-browser --session agent-browser get cdp-url)'
+echo "start the browser: $(dirname "$0")/start.sh"
