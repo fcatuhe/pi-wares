@@ -4,7 +4,7 @@ Appends [`policy.md`](./policy.md) to the system prompt: how every reply, commit
 
 ## Eval
 
-[`eval/eval.ts`](./eval/eval.ts) sends each task in [`eval/tasks/`](./eval/tasks/) through `pi -p`, with every other policy loaded, once without this policy (`none`) and once with it (`policy`). It then counts tells in the replies, with code blocks and inline code taken out.
+[`eval/eval.ts`](./eval/eval.ts) sends each task in [`eval/tasks/`](./eval/tasks/) through `pi -p`, with every other policy loaded, once without this policy (`none`) and once with it and the [`remplume`](../../../skills/remplume/SKILL.md) skill it points to (`policy`). It then counts tells, using the list in remplume's [`tells.ts`](../../../skills/remplume/tells.ts), in the replies, with code blocks and inline code taken out.
 
 ```sh
 node extensions/policies/policy-writing/eval/eval.ts run --model anthropic/claude-opus-5-5 --thinking high --runs 3 --jobs 5
@@ -21,9 +21,32 @@ How to read a run:
 - 0 in both columns: the model's own habit, and the rule can go. The tell stays counted, so a new model that regresses shows up.
 - High in both columns: the rule does not work as written. Reword it and run again, or drop it.
 
-Per-task totals are dominated by bold-led bullets, which the policy does not address, so read the tell table first.
+Bold-led bullets get their own row and stay out of the per-task totals, since they are kept on purpose.
 
 ## Results
+
+### claude-opus-5-5, high, 04dec26
+
+This run adds the policy's pointer to the [`remplume`](../../../skills/remplume/SKILL.md) skill, loaded in the `policy` condition, and six tells from remplume's detector, which now holds the tell list: salience flag, jargon as decoration, mannered phrase, verdict intensifier, announcer and context leak. 15 tasks, 3 replies each.
+
+| Tell | none | policy | policy, no skill |
+|---|---|---|---|
+| dash, arrow, smart quote | 20 | 0 | 0 |
+| filler adverb | 6 | 0 | 3 |
+| mirrored halves | 5 | 0 | 2 |
+| emoji, not counting the byline goat | 6 | 0 | 0 |
+| staged reveal | 0 | 1 | 1 |
+| `---` between sections | 9 | 3 | 3 |
+| the six new tells | 0 | 0 | 0 |
+| bullet led by a bold term | 107 | 79 | 65 |
+| chat reply opening on a heading or label | 5/15 | 0/15 | 1/15 |
+| mean words | 274 | 232 | 240 |
+
+- **The skill:** with it, the policy column holds every tell at 0 but one staged reveal and three `---`. Its first wording, "Keep bullets led by a bold term", took them from 4 to 38 in the announce, landing, pr, proposal and readme replies. The current wording, which keeps them to scanned text, brings those five tasks back to 0. The remaining 79 sit in review, tradeoff, explain, debug, code and onepager.
+- **The new tells:** none fires in the eval, with or without the policy. The other policies stay loaded in `none`.
+- **Real sessions:** the detector also ran over 11,761 Opus 5.5 replies from 45 days of pi sessions, 1.88M words. Bold-led bullets came to 13.3 per 1,000 words. The six new tells found five real hits in total, and their first, wider patterns mostly flagged literal uses such as `fails quietly` and real lists of three, so they were cut back.
+- **Dropped:** one-word triads and staccato runs. In real sessions almost every triad was a real list.
+- **Editor pass, dropped:** GPT-6.2 Sol and Opus 5.5 each rewrote the 45 `policy, no skill` replies, taking bold-led bullets from 65 to 0 and the other tells from 9 to 0, with no fact lost. In blind pairs against the draft, an Opus judge picked the draft 33 to 12 over Sol's edit and the edit 27 to 18 over Opus's. A Sol judge picked the draft 25 to 20 over both. The draft won review, tradeoff and onepager 33 to 3, where the reader scans for one item. The owner picked the draft in 7 of 10 blind pairs.
 
 ### claude-opus-5-5, high, 24oct26
 

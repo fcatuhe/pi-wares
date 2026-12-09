@@ -3,68 +3,18 @@ import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
+import { maskCode, TELLS } from "../../../../skills/remplume/tells.ts";
 
 const HERE = import.meta.dirname;
 const POLICIES = join(HERE, "..", "..");
+const REMPLUME = join(POLICIES, "..", "..", "skills", "remplume");
 const CONDITIONS = ["none", "policy"] as const;
 const CHAT_TASKS = ["explain", "tradeoff", "debug", "code", "review"];
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
 
 type Condition = (typeof CONDITIONS)[number];
 
-const words = (...list: string[]) => new RegExp(`\\b(?:${list.join("|")})\\b`, "gi");
-
-const TELLS: Record<string, RegExp> = {
-  "dash as a joint": /[\u2013\u2014]/g,
-  arrow: /[\u2190-\u21ff]/g,
-  "smart quote, ellipsis": /[\u2018\u2019\u201c\u201d\u2026]/g,
-  "semicolon between clauses": /\w; [a-z]/g,
-  "filler adverb": words("simply", "just", "actually", "really", "basically", "genuinely", "truly", "incredibly", "deeply", "importantly"),
-  "service opener": /^\s*(?:great|good catch|you're (?:absolutely )?right|certainly|absolutely|sure[,!]|i'd be happy|let me)/gi,
-  "service closer, offer": /hope this helps|let me know if|feel free to|happy to help|want me to|would you like me to|i can also/gi,
-  "throat-clearing, signposting":
-    /here's the thing|here's why|the truth is|it turns out|it's worth noting|it's important to note|let's break|in summary|to summarize|overall,|key takeaways?|tl;dr|bottom line/gi,
-  "inflated word": words(
-    "delve",
-    "leverage",
-    "utilize",
-    "robust",
-    "seamless(?:ly)?",
-    "elegant",
-    "powerful",
-    "comprehensive",
-    "crucial",
-    "pivotal",
-    "intricate",
-    "meticulous",
-    "holistic",
-    "streamline",
-    "empower",
-    "foster",
-    "elevate",
-    "unlock",
-    "harness",
-    "showcase",
-    "underscore",
-    "journey",
-    "landscape",
-    "realm",
-    "tapestry",
-  ),
-  'inflated "is"': /serves as|stands as|plays a (?:key|crucial|vital) role|boasts/gi,
-  "praise tail": /, (?:ensuring|allowing for|making it (?:ideal|easy|easier))/gi,
-  "staged reveal": /(?:^|\. )the (?:result|catch|fix|problem|kicker|upshot)[?:]/gim,
-  "contrast frame": /not just [^.]{1,40}, but|isn't [^.]{1,30}\. it's|it's not about/gi,
-  "possessive inversion":
-    /(?:\b(?:is|are|stays?|remains?)|'s|'re)(?: still)? (?:ours|yours|theirs)\b|\bwhat (?:matters|counts) (?:is|here)\b/gi,
-  "slogan pair heading": /^(?:#{1,6} |\*\*)(?!\d+\. )[^\n.!?]{1,40}[.!?]\s+[^\n.!?]{1,40}[.!?]\**\s*$/gm,
-  "mirrored halves": /\b(your|our|their|one|every|no|more|less|same|new) [\w-]+, \1 [\w-]+/gi,
-  "buzz label":
-    /\b\w+-(?:agnostic|first|native|driven|centric|powered)\b|\b(?:best-in-class|next-gen(?:eration)?|cutting-edge|game-chang\w*|world-class|state-of-the-art)\b/gi,
-  emoji: /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,
-  "bullet led by a bold term": /^\s*(?:[-*]|\d+\.) \*\*[^*\n]+\*\*/gm,
-  "--- between sections": /^---\s*$/gm,
-};
+const BOLD_BULLET = /^\s*(?:[-*]|\d+\.) \*\*[^*\n]+\*\*/gm;
 
 async function main() {
   const { positionals, values } = parseArgs({
@@ -125,6 +75,7 @@ async function runOne(task: string, condition: Condition, model: string, thinkin
     "--no-context-files",
     ...["--model", model, "--thinking", thinking],
     ...policies.map((entry) => join(POLICIES, entry)).flatMap((path) => ["-e", path]),
+    ...(condition === "policy" ? ["--skill", REMPLUME] : []),
     readFileSync(join(HERE, "tasks", `${task}.md`), "utf8"),
   ];
   return pi(args, cwd);
@@ -150,12 +101,16 @@ export function score(dir: string): string {
       return { task, condition, text: readFileSync(join(dir, file), "utf8") };
     });
   const of = (condition: string) => outputs.filter((output) => output.condition === condition);
-  const count = (text: string, pattern: RegExp) => stripCode(text).match(pattern)?.length ?? 0;
+  const count = (text: string, pattern: RegExp) => maskCode(text).match(pattern)?.length ?? 0;
   const perRun = (condition: string) => (of(condition).length / new Set(of(condition).map(({ task }) => task)).size).toString();
 
   const rows = Object.entries(TELLS).map(([tell, pattern]) => [
     tell,
     ...CONDITIONS.map((c) => sum(of(c).map(({ text }) => count(text, pattern)))),
+  ]);
+  rows.push([
+    "bullet led by a bold term, kept on purpose",
+    ...CONDITIONS.map((c) => sum(of(c).map(({ text }) => count(text, BOLD_BULLET)))),
   ]);
   const chat = (condition: string) => of(condition).filter(({ task }) => CHAT_TASKS.includes(task));
   rows.push([
@@ -181,10 +136,6 @@ export function score(dir: string): string {
     "",
     table(["task", ...CONDITIONS], perTask),
   ].join("\n");
-}
-
-function stripCode(text: string): string {
-  return text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
 }
 
 function opensOnLabel(text: string): boolean {
