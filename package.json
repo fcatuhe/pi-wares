@@ -8,7 +8,7 @@
     "format": "biome format --write ."
   },
   "dependencies": {
-    "@mixmark-io/domino": "^2.2.0",
+    "@mixmark-io/domino": "^2.3.0",
     "@ogulcancelik/pi-codex-subagents": "^0.3.5",
     "@ogulcancelik/pi-herdr-worktree-jump": "^0.1.0",
     "jsonc-parser": "^3.3.1",
@@ -38,6 +38,6 @@
     ]
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9"
+    "@biomejs/biome": "^2.6.10"
   }
 }
